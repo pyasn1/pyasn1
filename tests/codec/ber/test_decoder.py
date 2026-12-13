@@ -2600,6 +2600,87 @@ class NonStreamingCompatibilityTestCase(BaseTestCase):
             raise AssertionError("decode() must not hide TypeError from inside user provided callback")
 
 
+
+class ExcessiveAndEmptyComponentsTestCase(BaseTestCase):
+    # Regression tests for issue #138: excessive components leaked
+    # IndexError and an empty nested SEQUENCE leaked AttributeError
+    def testExcessiveComponentsIndefiniteLength(self):
+        openTypes = {
+            1: univ.Integer(),
+            2: univ.OctetString(),
+            3: univ.SequenceOf(componentType=univ.Integer()),
+        }
+
+        class OpenTypeVectorMessage(univ.Sequence):
+            componentType = namedtype.NamedTypes(
+                namedtype.NamedType('kind', univ.Integer()),
+                namedtype.NamedType(
+                    'payloads', univ.SequenceOf(componentType=univ.Any()),
+                    openType=opentype.OpenType('kind', openTypes)
+                )
+            )
+
+        class OpenTypeMessage(univ.Sequence):
+            componentType = namedtype.NamedTypes(
+                namedtype.NamedType('kind', univ.Integer()),
+                namedtype.NamedType(
+                    'payload', univ.Any(),
+                    openType=opentype.OpenType('kind', openTypes)
+                ),
+                namedtype.OptionalNamedType('note', univ.OctetString()),
+                namedtype.DefaultedNamedType('flag', univ.Boolean(False))
+            )
+
+        for substrate, asn1Spec in (
+                (bytes.fromhex('3080020100300036000000'),
+                 OpenTypeVectorMessage()),
+                (bytes.fromhex('30800201000101000101000101000000'),
+                 OpenTypeMessage())):
+            for decodeOpenTypes in (False, True):
+                try:
+                    decoder.decode(
+                        substrate, asn1Spec=asn1Spec,
+                        decodeOpenTypes=decodeOpenTypes
+                    )
+
+                except error.PyAsn1Error:
+                    pass
+
+                else:
+                    assert 0, 'excessive components tolerated'
+
+    def testExcessiveComponentsDefiniteLength(self):
+        class Message(univ.Sequence):
+            componentType = namedtype.NamedTypes(
+                namedtype.NamedType('a', univ.Integer())
+            )
+
+        try:
+            decoder.decode(
+                bytes.fromhex('3006020101020102'), asn1Spec=Message()
+            )
+
+        except error.PyAsn1Error:
+            pass
+
+        else:
+            assert 0, 'excessive components tolerated'
+
+    def testEmptyNestedSequenceSchemaless(self):
+        asn1Object, rest = decoder.decode(bytes.fromhex('30023000'))
+        assert not rest
+        assert len(asn1Object) == 1
+        assert asn1Object[0].isSameTypeWith(univ.Sequence)
+        assert len(asn1Object[0]) == 0
+
+    def testEmptySequenceSchemaless(self):
+        asn1Object, rest = decoder.decode(bytes.fromhex('3000'))
+        assert not rest
+        assert asn1Object.isSameTypeWith(univ.Sequence)
+        assert asn1Object.isValue
+        assert len(asn1Object) == 0
+
+
 suite = unittest.TestLoader().loadTestsFromModule(sys.modules[__name__])
 
 if __name__ == '__main__':

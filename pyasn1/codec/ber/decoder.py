@@ -716,6 +716,20 @@ class ConstructedPayloadDecoderBase(AbstractConstructedPayloadDecoder):
                 tagSet=tag.TagSet(protoComponent.tagSet.baseTag, *tagSet.superTags)
             )
 
+        if asn1Object is None:
+            # Empty constructed value: no components to guess from, so
+            # fall back to the record prototype (e.g. empty SEQUENCE)
+            protoComponent = self.protoComponent or self.protoRecordComponent
+            if tagSet:
+                asn1Object = protoComponent.clone(
+                    tagSet=tag.TagSet(
+                        protoComponent.tagSet.baseTag, *tagSet.superTags)
+                )
+            else:
+                asn1Object = protoComponent.clone()
+
+            asn1Object.clear()
+
         if LOG:
             LOG('guessed %r container type (pass `asn1Spec` to guide the '
                 'decoder)' % asn1Object)
@@ -793,6 +807,11 @@ class ConstructedPayloadDecoderBase(AbstractConstructedPayloadDecoder):
             seenIndices = set()
             idx = 0
             while substrate.tell() - original_position < length:
+                if namedTypes and not isSetType and idx >= len(namedTypes):
+                    raise error.PyAsn1Error(
+                        'Excessive components decoded at %r' % (asn1Object,)
+                    )
+
                 if not namedTypes:
                     componentType = None
 
@@ -1037,6 +1056,11 @@ class ConstructedPayloadDecoderBase(AbstractConstructedPayloadDecoder):
 
                 if component is eoo.endOfOctets:
                     break
+
+                if namedTypes and not isSetType and idx >= len(namedTypes):
+                    raise error.PyAsn1Error(
+                        'Excessive components decoded at %r' % (asn1Object,)
+                    )
 
                 if not isDeterministic and namedTypes:
                     if isSetType:
