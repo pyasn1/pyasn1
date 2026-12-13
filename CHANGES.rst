@@ -1,6 +1,12 @@
 Revision 0.7.0, released XX-XX-2026
 ---------------------------------------
 
+- Fixed BER decoding leaking built-in exceptions instead of PyAsn1Error:
+  a SEQUENCE with more components than its schema declares now raises
+  PyAsn1Error in both definite- and indefinite-length forms, and an
+  empty nested SEQUENCE decoded without a schema no longer raises
+  AttributeError
+  [issue #138](https://github.com/pyasn1/pyasn1/issues/138)
 - Fixed OverflowError from BER/CER/DER length values that fit in the
   supported 8-octet length field but exceed the platform maximum readable
   size. Such oversized definite lengths are now rejected with PyAsn1Error.
