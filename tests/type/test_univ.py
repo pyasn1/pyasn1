@@ -2367,6 +2367,62 @@ class ChoicePicklingTestCase(unittest.TestCase):
         assert new_asn1['name'] == b'test'
 
 
+class SequenceAndSetPrettyPrintTypeTestCase(BaseTestCase):
+
+    def testEmptySchemaSequence(self):
+        s = univ.Sequence()
+        assert s.prettyPrintType() == '%s -> Sequence {\n\n}' % s.tagSet
+
+    def testEmptySchemaSet(self):
+        s = univ.Set()
+        assert s.prettyPrintType() == '%s -> Set {\n\n}' % s.tagSet
+
+    def testEmptySchemaChoice(self):
+        c = univ.Choice()
+        assert c.prettyPrintType() == '%s -> Choice {\n\n}' % c.tagSet
+
+    def testSequenceOfWithEmptyChoicePlaceholder(self):
+        c = univ.Choice()
+        s = univ.SequenceOf(componentType=c)
+        assert s.prettyPrintType() == (
+            '%s -> SequenceOf {\n %s -> Choice {\n\n }\n}' % (s.tagSet, c.tagSet)
+        )
+
+    def testSchemalessSequenceWithValues(self):
+        s = univ.Sequence()
+        s.setComponentByPosition(0, univ.Integer(1))
+        assert s.prettyPrintType() == (
+            '%s -> Sequence {\n "field-0" = %s -> Integer\n\n}' % (
+                s.tagSet, univ.Integer.tagSet
+            )
+        )
+
+    def testSchemalessSequenceWithUnsetComponent(self):
+        s = univ.Sequence()
+        s.setComponentByPosition(0, univ.Integer(1))
+        s.setComponentByPosition(1, univ.OctetString('a'))
+        s.setComponentByPosition(0, univ.noValue)
+        assert s.prettyPrintType() == (
+            '%s -> Sequence {\n "field-1" = %s -> OctetString\n\n}' % (
+                s.tagSet, univ.OctetString.tagSet
+            )
+        )
+
+    def testSchemaWithNamedTypes(self):
+        s = univ.Sequence(
+            componentType=namedtype.NamedTypes(
+                namedtype.NamedType('id', univ.Integer()),
+                namedtype.NamedType('name', univ.OctetString())
+            )
+        )
+        assert s.prettyPrintType() == (
+            '%s -> Sequence {\n'
+            ' "id" = %s -> Integer\n'
+            ' "name" = %s -> OctetString\n'
+            '\n}' % (s.tagSet, univ.Integer.tagSet, univ.OctetString.tagSet)
+        )
+
+
 suite = unittest.TestLoader().loadTestsFromModule(sys.modules[__name__])
 
 if __name__ == '__main__':

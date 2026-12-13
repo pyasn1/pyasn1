@@ -2757,7 +2757,15 @@ class SequenceAndSetBase(base.ConstructedAsn1Type):
     def prettyPrintType(self, scope=0):
         scope += 1
         representation = '%s -> %s {\n' % (self.tagSet, self.__class__.__name__)
-        for idx, componentType in enumerate(self.componentType.values() or self._componentValues):
+        if self.componentType:
+            components = self.componentType.values()
+        elif self._componentValues is not noValue:
+            components = self._componentValues
+        else:
+            components = ()
+        for idx, componentType in enumerate(components):
+            if componentType is noValue:
+                continue
             representation += ' ' * scope
             if self.componentType:
                 representation += '"%s"' % self.componentType.getNameByPosition(idx)

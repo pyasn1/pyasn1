@@ -735,6 +735,11 @@ class SequenceEncoderTestCase(BaseTestCase):
             self.s, defMode=False, maxChunkSize=4
         ) == bytes((48, 128, 5, 0, 36, 128, 4, 4, 113, 117, 105, 99, 4, 4, 107, 32, 98, 114, 4, 3, 111, 119, 110, 0, 0, 2, 1, 1, 0, 0))
 
+    def testEmptySchemaAsn1Spec(self):
+        assert encoder.encode(
+            {}, asn1Spec=univ.Sequence()
+        ) == bytes((48, 0))
+
 
 class SequenceEncoderWithSchemaTestCase(BaseTestCase):
     def setUp(self):

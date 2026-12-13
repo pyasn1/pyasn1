@@ -1074,6 +1074,70 @@ class SetOfDecoderWithLateBoundComponentTypeTestCase(BaseTestCase):
         assert asn1Object['and'][0]['equalityMatch']['assertionValue'] == b'user1'
 
 
+class RecursiveChoiceDecoderTestCase(BaseTestCase):
+    def setUp(self):
+        BaseTestCase.setUp(self)
+
+        class Data(univ.Choice):
+            pass
+
+        Data.componentType = namedtype.NamedTypes(
+            namedtype.NamedType(
+                'array',
+                univ.SequenceOf(componentType=Data()).subtype(
+                    implicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatConstructed, 1)
+                )
+            ),
+            namedtype.NamedType(
+                'structure',
+                univ.SequenceOf(componentType=Data()).subtype(
+                    implicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatConstructed, 2)
+                )
+            ),
+            namedtype.NamedType(
+                'integer',
+                univ.Integer().subtype(
+                    implicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatSimple, 5)
+                )
+            ),
+        )
+
+        self.Data = Data
+
+    def testDefModeStructureWithDebugLogging(self):
+        # [2] IMPLICIT SEQUENCE OF Data { [5] IMPLICIT INTEGER 42 }
+        asn1Object, rest = decoder.decode(
+            bytes.fromhex('a20385012a'),
+            asn1Spec=self.Data()
+        )
+
+        assert not rest
+        assert asn1Object.getName() == 'structure'
+        assert len(asn1Object['structure']) == 1
+        assert asn1Object['structure'][0]['integer'] == 42
+
+    def testDefModeNestedStructureWithDebugLogging(self):
+        # [2] { [2] { [5] 42 }, [1] { [5] 7 } }
+        asn1Object, rest = decoder.decode(
+            bytes.fromhex('a20aa20385012aa103850107'),
+            asn1Spec=self.Data()
+        )
+
+        assert not rest
+        assert asn1Object['structure'][0]['structure'][0]['integer'] == 42
+        assert asn1Object['structure'][1]['array'][0]['integer'] == 7
+
+    def testIndefModeNestedStructureWithDebugLogging(self):
+        # Indefinite-length [2] { [2] { [5] 42 } }
+        asn1Object, rest = decoder.decode(
+            bytes.fromhex('a280a28085012a00000000'),
+            asn1Spec=self.Data()
+        )
+
+        assert not rest
+        assert asn1Object['structure'][0]['structure'][0]['integer'] == 42
+
+
 class SequenceDecoderTestCase(BaseTestCase):
     def setUp(self):
         BaseTestCase.setUp(self)
