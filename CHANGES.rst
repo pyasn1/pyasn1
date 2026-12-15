@@ -1,6 +1,12 @@
 Revision 0.7.0, released XX-XX-2026
 ---------------------------------------
 
+- Fixed schemaless decoding of a constructed non-universal tag whose
+  content is more than one TLV (for example an implicitly tagged
+  SEQUENCE). Such input was assumed to be an explicitly tagged value,
+  which wraps exactly one component, and decoding failed with
+  "Read N bytes instead of expected M". The decoder now falls back to
+  decoding all the components as a schemaless constructed value.
 - Fixed OverflowError from BER/CER/DER length values that fit in the
   supported 8-octet length field but exceed the platform maximum readable
   size. Such oversized definite lengths are now rejected with PyAsn1Error.

@@ -109,8 +109,29 @@ class RawPayloadDecoder(AbstractSimplePayloadDecoder):
 
             return
 
+        original_position = substrate.tell()
+
         for value in decodeFun(substrate, asn1Spec, tagSet, length, **options):
+            if isinstance(value, SubstrateUnderrunError):
+                yield value
+
+        if length is None or length == -1 or (
+                substrate.tell() - original_position >= length):
             yield value
+            return
+
+        # The explicit tagging assumption does not hold: an explicitly
+        # tagged value wraps exactly one component, but the substrate
+        # holds more than one. This happens for implicitly tagged
+        # constructed types (e.g. a SEQUENCE under a context tag) when
+        # no ASN.1 spec is available. Rewind and decode all the
+        # components as a schemaless constructed value instead.
+        substrate.seek(original_position, os.SEEK_SET)
+
+        for asn1Object in SequenceOrSequenceOfPayloadDecoder()._decodeComponentsSchemaless(
+                substrate, tagSet=tagSet, decodeFun=decodeFun,
+                length=length, **options):
+            yield asn1Object
 
     def indefLenValueDecoder(self, substrate, asn1Spec,
                              tagSet=None, length=None, state=None,

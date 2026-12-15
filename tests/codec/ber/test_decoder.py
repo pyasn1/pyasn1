@@ -946,6 +946,31 @@ class ExpTaggedSequenceOfDecoderTestCase(BaseTestCase):
         assert s.tagSet == s2.tagSet
 
 
+class ImpTaggedMultiComponentDecoderTestCase(BaseTestCase):
+    # A constructed context tag whose content is more than one TLV
+    # cannot be an explicitly tagged value (that wraps exactly one
+    # component); schemaless decoding used to fail on such input with
+    # "Read N bytes instead of expected M".
+
+    def testContextTagWithTwoSequences(self):
+        substrate = bytes((
+            160, 19, 48, 7, 22, 5, 102, 105, 114, 115, 116,
+            48, 8, 22, 6, 115, 101, 99, 111, 110, 100
+        ))
+        asn1Object, rest = decoder.decode(substrate)
+        assert not rest
+        assert [str(x) for x in asn1Object[0]] == ['first']
+        assert [str(x) for x in asn1Object[1]] == ['second']
+        assert encoder.encode(asn1Object) == substrate
+
+    def testContextTagWithTwoIntegers(self):
+        substrate = bytes((161, 6, 2, 1, 1, 2, 1, 2))
+        asn1Object, rest = decoder.decode(substrate)
+        assert not rest
+        assert [int(x) for x in asn1Object] == [1, 2]
+        assert encoder.encode(asn1Object) == substrate
+
+
 class SequenceOfDecoderWithSchemaTestCase(BaseTestCase):
     def setUp(self):
         BaseTestCase.setUp(self)
