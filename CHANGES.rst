@@ -1,6 +1,12 @@
 Revision 0.7.0, released XX-XX-2026
 ---------------------------------------
 
+- Fixed decoding of a SEQUENCE whose OPTIONAL component and a following
+  CHOICE alternative share a tag number but differ in tag format, for
+  example a primitive [2] field followed by a constructed [2] list. The
+  decoder mixed the two up and failed with "Constructed tag format
+  expected"; tag maps now keep such tags apart by tag format.
+  [issue #84](https://github.com/pyasn1/pyasn1/issues/84)
 - Fixed OverflowError from BER/CER/DER length values that fit in the
   supported 8-octet length field but exceed the platform maximum readable
   size. Such oversized definite lengths are now rejected with PyAsn1Error.

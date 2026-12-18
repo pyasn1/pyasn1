@@ -233,6 +233,7 @@ class NamedTypes(object):
 
     def __computeTagToPosMap(self):
         tagToPosMap = {}
+        formatToPosMap = {}
         for idx, namedType in enumerate(self.__namedTypes):
             tagMap = namedType.asn1Object.tagMap
             if isinstance(tagMap, NamedTypes.PostponedError):
@@ -241,9 +242,24 @@ class NamedTypes(object):
                 continue
             for _tagSet in tagMap.presentTypes:
                 if _tagSet in tagToPosMap:
+                    # Tags equal on (class, id) may still be told apart
+                    # by tag format, e.g. [2] primitive vs [2] constructed
+                    existingTagSet = next(
+                        k for k in tagToPosMap if k == _tagSet)
+                    oldFormat = tagmap.TagMap.tagFormatOf(existingTagSet)
+                    newFormat = tagmap.TagMap.tagFormatOf(_tagSet)
+                    if (oldFormat is not None and newFormat is not None
+                            and oldFormat != newFormat):
+                        formatToPosMap[(_tagSet, oldFormat)] = tagToPosMap[_tagSet]
+                        formatToPosMap[(_tagSet, newFormat)] = idx
+                        continue
                     return NamedTypes.PostponedError('Duplicate component tag %s at %s' % (_tagSet, namedType))
                 tagToPosMap[_tagSet] = idx
+            for (_tagSet, tagFormat) in getattr(
+                    tagMap, 'formatTypes', {}):
+                formatToPosMap[(_tagSet, tagFormat)] = idx
 
+        self.__formatToPosMap = formatToPosMap
         return tagToPosMap
 
     def __computeNameToPosMap(self):
@@ -311,6 +327,12 @@ class NamedTypes(object):
         ~pyasn1.error.PyAsn1Error
             If *tagSet* is not present or ASN.1 types are not unique within callee *NamedTypes*
         """
+        formatToPosMap = getattr(self, '_NamedTypes__formatToPosMap', None)
+        if formatToPosMap:
+            tagFormat = tagmap.TagMap.tagFormatOf(tagSet)
+            if tagFormat is not None and (tagSet, tagFormat) in formatToPosMap:
+                return formatToPosMap[(tagSet, tagFormat)]
+
         try:
             return self.__tagToPosMap[tagSet]
 
@@ -460,6 +482,7 @@ class NamedTypes(object):
 
     def __computeTagMaps(self, unique):
         presentTypes = {}
+        formatTypes = {}
         skipTypes = {}
         defaultType = None
         for namedType in self.__namedTypes:
@@ -469,7 +492,22 @@ class NamedTypes(object):
             for tagSet in tagMap:
                 if unique and tagSet in presentTypes:
                     return NamedTypes.PostponedError('Non-unique tagSet %s of %s at %s' % (tagSet, namedType, self))
+                if not unique and tagSet in presentTypes:
+                    # Same (class, id) tag in simple and constructed
+                    # form: keep both, told apart by tag format (#84)
+                    existingTagSet = next(
+                        k for k in presentTypes if k == tagSet)
+                    oldFormat = tagmap.TagMap.tagFormatOf(existingTagSet)
+                    newFormat = tagmap.TagMap.tagFormatOf(tagSet)
+                    if (oldFormat is not None and newFormat is not None
+                            and oldFormat != newFormat):
+                        formatTypes[(tagSet, oldFormat)] = presentTypes[tagSet]
+                        formatTypes[(tagSet, newFormat)] = namedType.asn1Object
+                        continue
                 presentTypes[tagSet] = namedType.asn1Object
+            if not unique:
+                for (tagSet, tagFormat) in getattr(tagMap, 'formatTypes', {}):
+                    formatTypes[(tagSet, tagFormat)] = namedType.asn1Object
             skipTypes.update(tagMap.skipTypes)
 
             if defaultType is None:
@@ -477,7 +515,8 @@ class NamedTypes(object):
             elif tagMap.defaultType is not None:
                 return NamedTypes.PostponedError('Duplicate default ASN.1 type at %s' % (self,))
 
-        return tagmap.TagMap(presentTypes, skipTypes, defaultType)
+        return tagmap.TagMap(presentTypes, skipTypes, defaultType,
+                             formatTypes=formatTypes)
 
     @property
     def tagMap(self):

@@ -32,16 +32,38 @@ class TagMap(object):
         An ASN.1 type object callee *TagMap* returns for any *TagSet* key not present
         in *presentTypes* (unless given key is present in *skipTypes*).
     """
-    def __init__(self, presentTypes=None, skipTypes=None, defaultType=None):
+    def __init__(self, presentTypes=None, skipTypes=None, defaultType=None,
+                 formatTypes=None):
         self.__presentTypes = presentTypes or {}
         self.__skipTypes = skipTypes or {}
         self.__defaultType = defaultType
+        # (TagSet, tagFormat) -> type, for tags that collide on
+        # (tagClass, tagId) but differ in tag format (see #84)
+        self.__formatTypes = formatTypes or {}
 
     def __contains__(self, tagSet):
         return (tagSet in self.__presentTypes or
                 self.__defaultType is not None and tagSet not in self.__skipTypes)
 
+    @staticmethod
+    def tagFormatOf(tagSet):
+        try:
+            superTags = tagSet.superTags
+        except AttributeError:
+            return None
+        if superTags:
+            return superTags[-1].tagFormat
+        baseTag = tagSet.baseTag
+        return baseTag.tagFormat if baseTag else None
+
     def __getitem__(self, tagSet):
+        if self.__formatTypes:
+            tagFormat = self.tagFormatOf(tagSet)
+            if tagFormat is not None:
+                try:
+                    return self.__formatTypes[(tagSet, tagFormat)]
+                except KeyError:
+                    pass
         try:
             return self.__presentTypes[tagSet]
         except KeyError:
@@ -78,6 +100,11 @@ class TagMap(object):
     def skipTypes(self):
         """Return *TagSet* collection unconditionally absent in callee *TagMap*"""
         return self.__skipTypes
+
+    @property
+    def formatTypes(self):
+        """Return (TagSet, tagFormat) to ASN.1 type map present in callee *TagMap*"""
+        return self.__formatTypes
 
     @property
     def defaultType(self):
