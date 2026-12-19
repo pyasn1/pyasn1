@@ -126,7 +126,7 @@ class AnyDecoderTestCase(BaseTestCase):
         substrate = b'\x30\x80' + fragments + b'\x00\x00'
         value, rest = decoder.decode(substrate, asn1Spec=univ.Any())
 
-        assert value == b'\x30\x80' + fragments
+        assert value == substrate
         assert rest == b''
 
 

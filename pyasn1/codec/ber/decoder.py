@@ -1447,6 +1447,11 @@ class AnyPayloadDecoder(AbstractSimplePayloadDecoder):
 
             fragments.append(component)
 
+        if not isTagged:
+            # untagged ANY captures its own header, so keep the EOO
+            # marker or the captured bytes are not valid BER (#66)
+            fragments.append(b'\x00\x00')
+
         chunk = b''.join(fragments)
 
         if substrateFun:
