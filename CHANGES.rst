@@ -1,6 +1,10 @@
 Revision 0.7.0, released XX-XX-2026
 ---------------------------------------
 
+- Fixed ``BitString`` sequence initialization silently coercing values
+  other than ``0`` and ``1`` via Python truthiness. Non-bit elements in
+  list and tuple initializers now raise ``PyAsn1Error``.
+  [issue #143](https://github.com/pyasn1/pyasn1/issues/143)
 - Fixed OverflowError from BER/CER/DER length values that fit in the
   supported 8-octet length field but exceed the platform maximum readable
   size. Such oversized definite lengths are now rejected with PyAsn1Error.
