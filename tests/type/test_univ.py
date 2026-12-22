@@ -440,6 +440,40 @@ class BitStringTestCase(BaseTestCase):
 
         assert BitString('11000000011001').asInteger() == 12313
 
+    def testSequenceElementsValidation(self):
+        assert univ.BitString([]) == ()
+        assert univ.BitString(()) == ()
+        assert univ.BitString([0, 1]) == (0, 1)
+        assert univ.BitString((1, 0)) == (1, 0)
+        assert univ.BitString([False, True]) == (0, 1)
+        assert univ.BitString([univ.Integer(0), univ.Integer(1)]) == (0, 1)
+
+        for bad in (
+            [0, 2],
+            (0, 2),
+            [-1, 0],
+            (2,),
+            ['0', '1'],
+            ['a'],
+            [None],
+            [0.0],
+            [1.5],
+            [univ.Integer(2)],
+        ):
+            try:
+                univ.BitString(bad)
+            except PyAsn1Error:
+                pass
+            else:
+                assert False, 'Invalid BitString sequence %r tolerated' % (bad,)
+
+            try:
+                self.b.clone(bad)
+            except PyAsn1Error:
+                pass
+            else:
+                assert False, 'Invalid BitString clone sequence %r tolerated' % (bad,)
+
 
 class BitStringPicklingTestCase(unittest.TestCase):
 
