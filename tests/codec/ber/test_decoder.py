@@ -1949,7 +1949,22 @@ class AnyDecoderTestCase(BaseTestCase):
         substrate = b'\x30\x80' + fragments + b'\x00\x00'
         value, rest = decoder.decode(substrate, asn1Spec=self.s)
 
-        assert value == b'\x30\x80' + fragments
+        assert value == substrate
+        assert rest == b''
+
+    def testIndefiniteLengthOctetStringKeepsEoo(self):
+        # refs #66: the captured serialization must stay valid BER
+        substrate = bytes.fromhex('048004000000')
+        value, rest = decoder.decode(substrate, asn1Spec=self.s)
+
+        assert value == substrate
+        assert rest == b''
+
+    def testIndefiniteLengthNestedAnyKeepsEoo(self):
+        substrate = bytes.fromhex('04800480040000000000')
+        value, rest = decoder.decode(substrate, asn1Spec=self.s)
+
+        assert value == substrate
         assert rest == b''
 
     def testTaggedExIndefMode(self):

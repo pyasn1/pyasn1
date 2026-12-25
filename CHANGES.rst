@@ -1,6 +1,11 @@
 Revision 0.7.0, released XX-XX-2026
 ---------------------------------------
 
+- Fixed indefinite-length ANY decoding dropping the end-of-octets
+  marker: the captured serialization of an untagged ANY now keeps
+  its terminating EOO, so the bytes stay valid BER and can be
+  decoded again
+  [issue #66](https://github.com/pyasn1/pyasn1/issues/66)
 - Fixed OverflowError from BER/CER/DER length values that fit in the
   supported 8-octet length field but exceed the platform maximum readable
   size. Such oversized definite lengths are now rejected with PyAsn1Error.
