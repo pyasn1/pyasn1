@@ -1921,6 +1921,62 @@ class ChoiceDecoderTestCase(BaseTestCase):
         assert decoder.decode(bytes((164, 128, 5, 0, 0, 0)), asn1Spec=s) == (s, b'')
 
 
+class SequenceWithOptionalTagCollidingWithChoiceTestCase(BaseTestCase):
+    # #84: optional [2] primitive field followed by a CHOICE whose
+    # [2] alternative is constructed; the two must not be confused
+    def setUp(self):
+        BaseTestCase.setUp(self)
+
+        class MyListObject(univ.Choice):
+            pass
+
+        MyListObject.componentType = namedtype.NamedTypes(
+            namedtype.NamedType(
+                'firstList',
+                univ.SequenceOf(componentType=univ.Integer()).subtype(
+                    implicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatSimple, 0))),
+            namedtype.NamedType(
+                'thirdList',
+                univ.SequenceOf(componentType=univ.Integer()).subtype(
+                    implicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatSimple, 2)))
+        )
+
+        class MyObject(univ.Sequence):
+            pass
+
+        MyObject.componentType = namedtype.NamedTypes(
+            namedtype.OptionalNamedType(
+                'id2',
+                univ.OctetString().subtype(
+                    implicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatSimple, 2))),
+            namedtype.NamedType('objectList', MyListObject())
+        )
+        self.s = MyObject()
+
+    def testOptionalPresentFirstChoice(self):
+        asn1Object, rest = decoder.decode(
+            bytes((0x30, 0x09, 0x82, 0x02, 0x41, 0x42,
+                   0xA0, 0x03, 0x02, 0x01, 0x01)), asn1Spec=self.s)
+        assert rest == b''
+        assert asn1Object['id2'] == univ.OctetString('AB')
+        assert list(asn1Object['objectList']['firstList']) == [1]
+
+    def testOptionalAbsentThirdChoice(self):
+        asn1Object, rest = decoder.decode(
+            bytes((0x30, 0x05, 0xA2, 0x03, 0x02, 0x01, 0x07)),
+            asn1Spec=self.s)
+        assert rest == b''
+        assert list(asn1Object['objectList']['thirdList']) == [7]
+
+    def testOptionalPresentThirdChoice(self):
+        asn1Object, rest = decoder.decode(
+            bytes((0x30, 0x09, 0x82, 0x02, 0x41, 0x42,
+                   0xA2, 0x03, 0x02, 0x01, 0x07)), asn1Spec=self.s)
+        assert rest == b''
+        assert asn1Object['id2'] == univ.OctetString('AB')
+        assert list(asn1Object['objectList']['thirdList']) == [7]
+
+
 class AnyDecoderTestCase(BaseTestCase):
     def setUp(self):
         BaseTestCase.setUp(self)
