@@ -2112,7 +2112,8 @@ class ErrorOnDecodingTestCase(BaseTestCase):
 class BinaryFileTestCase(BaseTestCase):
     """Assure that decode works on open binary files."""
     def testOneObject(self):
-        _, path = tempfile.mkstemp()
+        fd, path = tempfile.mkstemp()
+        os.close(fd)
         try:
             with open(path, "wb") as out:
                 out.write(bytes((2, 1, 12)))
@@ -2125,7 +2126,8 @@ class BinaryFileTestCase(BaseTestCase):
             os.remove(path)
 
     def testMoreObjects(self):
-        _, path = tempfile.mkstemp()
+        fd, path = tempfile.mkstemp()
+        os.close(fd)
         try:
             with open(path, "wb") as out:
                 out.write(bytes((2, 1, 12, 35, 128, 3, 2, 0, 169, 3, 2, 1, 138, 0, 0)))
@@ -2139,7 +2141,8 @@ class BinaryFileTestCase(BaseTestCase):
             os.remove(path)
 
     def testInvalidFileContent(self):
-        _, path = tempfile.mkstemp()
+        fd, path = tempfile.mkstemp()
+        os.close(fd)
         try:
             with open(path, "wb") as out:
                 out.write(bytes((2, 1, 12, 35, 128, 3, 2, 0, 169, 3, 2, 1, 138, 0, 0, 7)))
@@ -2292,7 +2295,8 @@ class RestartableDecoderTestCase(BaseTestCase):
 
 class CompressedFilesTestCase(BaseTestCase):
     def testGzip(self):
-        _, path = tempfile.mkstemp(suffix=".gz")
+        fd, path = tempfile.mkstemp(suffix=".gz")
+        os.close(fd)
         try:
             with gzip.open(path, "wb") as out:
                 out.write(bytes((2, 1, 12, 35, 128, 3, 2, 0, 169, 3, 2, 1, 138, 0, 0)))
@@ -2307,7 +2311,8 @@ class CompressedFilesTestCase(BaseTestCase):
 
     def testZipfile(self):
         # It is a seekable stream.
-        _, path = tempfile.mkstemp(suffix=".zip")
+        fd, path = tempfile.mkstemp(suffix=".zip")
+        os.close(fd)
         try:
             with zipfile.ZipFile(path, "w") as myzip:
                 myzip.writestr("data", bytes((2, 1, 12, 35, 128, 3, 2, 0, 169, 3, 2, 1, 138, 0, 0)))
@@ -2320,7 +2325,8 @@ class CompressedFilesTestCase(BaseTestCase):
             os.remove(path)
 
     def testZipfileMany(self):
-        _, path = tempfile.mkstemp(suffix=".zip")
+        fd, path = tempfile.mkstemp(suffix=".zip")
+        os.close(fd)
         try:
             with zipfile.ZipFile(path, "w") as myzip:
                 #for i in range(100):
