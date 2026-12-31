@@ -92,6 +92,25 @@ class GeneralizedTimeTestCase(BaseTestCase):
         """Seven-digit fraction .1234567 is truncated to 123456 microseconds."""
         assert datetime.datetime(2017, 7, 11, 0, 1, 2, 123456, tzinfo=UTC) == useful.GeneralizedTime('20170711000102.1234567Z').asDateTime
 
+    def testFromDateTimeNegativeOffset(self):
+        tz = datetime.timezone(datetime.timedelta(hours=-5))
+        assert useful.GeneralizedTime.fromDateTime(
+            datetime.datetime(2017, 7, 11, 0, 1, 2, tzinfo=tz)
+        ) == '20170711000102-0500'
+
+    def testFromDateTimeOffsetWithMinutes(self):
+        tz = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        assert useful.GeneralizedTime.fromDateTime(
+            datetime.datetime(2017, 7, 11, 0, 1, 2, tzinfo=tz)
+        ) == '20170711000102+0530'
+
+    def testFromDateTimeNegativeOffsetWithMinutesRoundTrip(self):
+        tz = datetime.timezone(datetime.timedelta(hours=-5, minutes=-30))
+        original = datetime.datetime(2017, 7, 11, 0, 1, 2, tzinfo=tz)
+        encoded = useful.GeneralizedTime.fromDateTime(original)
+        assert str(encoded) == '20170711000102-0530'
+        assert original == encoded.asDateTime
+
     def testFromDateTimeRoundTrip(self):
         """fromDateTime and asDateTime should round-trip correctly."""
         original = datetime.datetime(2017, 7, 11, 0, 1, 2, 180000, tzinfo=UTC)
@@ -125,6 +144,12 @@ class UTCTimeTestCase(BaseTestCase):
 
     def testFromDateTime(self):
         assert useful.UTCTime.fromDateTime(datetime.datetime(2017, 7, 11, 0, 1, 2, tzinfo=UTC)) == '170711000102Z'
+
+    def testFromDateTimeNegativeOffset(self):
+        tz = datetime.timezone(datetime.timedelta(hours=-5))
+        assert useful.UTCTime.fromDateTime(
+            datetime.datetime(2017, 7, 11, 0, 1, 2, tzinfo=tz)
+        ) == '170711000102-0500'
 
     def testToDateTime0(self):
         assert datetime.datetime(2017, 7, 11, 0, 1, 2) == useful.UTCTime('170711000102').asDateTime

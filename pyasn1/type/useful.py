@@ -144,12 +144,15 @@ class TimeMixIn(object):
             text += ('.%06d' % dt.microsecond).rstrip('0')
 
         if dt.utcoffset():
-            seconds = dt.utcoffset().seconds
+            # timedelta.seconds is always non-negative (negative offsets
+            # normalize into days), so use total_seconds() for the sign.
+            seconds = int(dt.utcoffset().total_seconds())
             if seconds < 0:
                 text += '-'
+                seconds = -seconds
             else:
                 text += '+'
-            text += '%.2d%.2d' % (seconds // 3600, seconds % 3600)
+            text += '%.2d%.2d' % (seconds // 3600, seconds % 3600 // 60)
         else:
             text += 'Z'
 
