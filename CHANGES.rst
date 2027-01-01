@@ -1,6 +1,11 @@
 Revision 0.7.0, released XX-XX-2026
 ---------------------------------------
 
+- Reject non-hexadecimal and non-binary characters (including ``0x``/``0b``
+  prefixes, underscores, signs, and whitespace) in
+  ``BitString.fromHexString()`` and ``BitString.fromBinaryString()`` with
+  ``PyAsn1Error`` instead of letting ``int(..., base)`` accept them and
+  corrupt bit length or ``asBinary()`` output.
 - Fixed OverflowError from BER/CER/DER length values that fit in the
   supported 8-octet length field but exceed the platform maximum readable
   size. Such oversized definite lengths are now rejected with PyAsn1Error.
