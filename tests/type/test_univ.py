@@ -440,6 +440,112 @@ class BitStringTestCase(BaseTestCase):
 
         assert BitString('11000000011001').asInteger() == 12313
 
+    def testFromHexStringInvalid(self):
+        invalid_values = (
+            '',
+            '0xFF',
+            '0XFF',
+            'F_F',
+            '-1',
+            '+1',
+            ' FF',
+            'FF ',
+            'F F',
+            'FF\n',
+            'GG',
+            '\u0661',
+            '\uff11',
+            b'FF',
+            None,
+        )
+        for bad in invalid_values:
+            try:
+                univ.BitString.fromHexString(bad)
+            except error.PyAsn1Error:
+                pass
+            else:
+                assert 0, 'invalid hex string %r tolerated by fromHexString()' % (bad,)
+
+            try:
+                univ.BitString(hexValue=bad)
+            except error.PyAsn1Error:
+                pass
+            else:
+                assert 0, 'invalid hexValue %r tolerated by BitString()' % (bad,)
+
+        for bad_literal in ("'0xFF'H", "'F_F'H", "'-1'H", "0x0xFF"):
+            try:
+                univ.BitString(bad_literal)
+            except error.PyAsn1Error:
+                pass
+            else:
+                assert 0, 'invalid hex literal %r tolerated by BitString()' % (bad_literal,)
+
+    def testFromBinaryStringInvalid(self):
+        invalid_values = (
+            '0b11',
+            '0B11',
+            '1_1',
+            '-1',
+            '+1',
+            ' 10',
+            '10 ',
+            '1 0',
+            '10\n',
+            '102',
+            '1a',
+            'AB',
+            '\u0661',
+            '\uff11',
+            b'10',
+            None,
+        )
+        for bad in invalid_values:
+            try:
+                univ.BitString.fromBinaryString(bad)
+            except error.PyAsn1Error:
+                pass
+            else:
+                assert 0, 'invalid binary string %r tolerated by fromBinaryString()' % (bad,)
+
+            try:
+                univ.BitString(binValue=bad)
+            except error.PyAsn1Error:
+                pass
+            else:
+                assert 0, 'invalid binValue %r tolerated by BitString()' % (bad,)
+
+        for bad_literal in ("'0b11'B", "'1_1'B", "'-1'B", "0b0b11", "-1", "1_1"):
+            try:
+                univ.BitString(bad_literal)
+            except error.PyAsn1Error:
+                pass
+            else:
+                assert 0, 'invalid binary literal %r tolerated by BitString()' % (bad_literal,)
+
+    def testFromHexAndBinaryStringValid(self):
+        all_hex = univ.BitString.fromHexString('0123456789abcdefABCDEF')
+        assert len(all_hex) == 88
+        assert all_hex.asBinary() == (
+            '0000000100100011010001010110011110001001'
+            '101010111100110111101111101010111100110111101111'
+        )
+        assert len(univ.BitString.fromHexString('00')) == 8
+        assert univ.BitString.fromHexString('00').asBinary() == '00000000'
+        assert len(univ.BitString.fromBinaryString('00')) == 2
+        assert univ.BitString.fromBinaryString('00').asBinary() == '00'
+        assert univ.BitString('0xFF').asBinary() == '11111111'
+        assert univ.BitString('0b11').asBinary() == '11'
+        assert len(univ.BitString.fromBinaryString('')) == 0
+        assert len(univ.BitString(binValue='')) == 0
+        assert len(univ.BitString("''B")) == 0
+        prefix = univ.BitString.fromBinaryString('10', internalFormat=True)
+        assert univ.BitString.fromHexString('F', prepend=prefix).asBinary() == '101111'
+        assert univ.BitString.fromBinaryString('01', prepend=prefix).asBinary() == '1001'
+        internal_hex = univ.BitString.fromHexString('0F', internalFormat=True)
+        assert len(internal_hex) == 8
+        assert int(internal_hex) == 0x0F
+
 
 class BitStringPicklingTestCase(unittest.TestCase):
 

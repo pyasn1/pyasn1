@@ -570,6 +570,8 @@ class BitString(base.SimpleAsn1Type):
             Text string like 'DEADBEEF'
         """
         try:
+            if not isinstance(value, str) or not value or str.strip(value, '0123456789abcdefABCDEF'):
+                raise ValueError('invalid hex string %r' % (value,))
             value = SizedInteger(value, 16).setBitLength(len(value) * 4)
 
         except ValueError as exc:
@@ -595,6 +597,8 @@ class BitString(base.SimpleAsn1Type):
             Text string like '1010111'
         """
         try:
+            if not isinstance(value, str) or str.strip(value, '01'):
+                raise ValueError('invalid binary string %r' % (value,))
             value = SizedInteger(value or '0', 2).setBitLength(len(value))
 
         except ValueError as exc:
